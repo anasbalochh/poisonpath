@@ -1,0 +1,14 @@
+{
+  "name": "poisonpath",
+  "version": "0.1.0",
+  "description": "Watch one poisoned message travel through your n8n workflow, from the inbox to the AI agent to your database.",
+  "license": "MIT",
+  "author": "Muhammad Anas",
+  "repository": "github:anasbalochh/poisonpath",
+  "keywords": ["n8n", "prompt-injection", "ai-agents", "llm-security", "workflow", "visualization"],
+  "bin": { "poisonpath": "bin/poisonpath.js" },
+  "main": "src/analyzer.js",
+  "files": ["bin", "src", "index.html", "examples"],
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test", "examples": "node scripts/build-examples.js" }
+}

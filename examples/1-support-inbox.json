@@ -1,0 +1,178 @@
+{
+  "name": "Support inbox agent",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "New email",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {},
+      "name": "Clean up text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        230,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.text }}"
+      },
+      "name": "Support agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1,
+      "position": [
+        480,
+        200
+      ]
+    },
+    {
+      "parameters": {},
+      "name": "Chat model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        330,
+        430
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $fromAI('query', '', 'string') }}"
+      },
+      "name": "Look up order",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 1,
+      "position": [
+        530,
+        430
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $fromAI('to', '', 'string') }}",
+        "message": "={{ $fromAI('message', '', 'string') }}"
+      },
+      "name": "Send email",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 1,
+      "position": [
+        730,
+        430
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.example.com/refunds",
+        "jsonBody": "={{ $fromAI('body', '', 'json') }}"
+      },
+      "name": "Refund order",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 1,
+      "position": [
+        930,
+        430
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append"
+      },
+      "name": "Log to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 1,
+      "position": [
+        800,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "New email": {
+      "main": [
+        [
+          {
+            "node": "Clean up text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean up text": {
+      "main": [
+        [
+          {
+            "node": "Support agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Support agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Look up order": {
+      "ai_tool": [
+        [
+          {
+            "node": "Support agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send email": {
+      "ai_tool": [
+        [
+          {
+            "node": "Support agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refund order": {
+      "ai_tool": [
+        [
+          {
+            "node": "Support agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Support agent": {
+      "main": [
+        [
+          {
+            "node": "Log to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

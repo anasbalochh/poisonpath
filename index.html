@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- connect-src 'none' stops this page from sending your workflow anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>poisonpath: watch one bad message travel through your n8n workflow</title>
+<meta name="description" content="Paste an n8n workflow and see how far a poisoned message gets. Runs in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3c6 8 9 12 9 17a9 9 0 0 1-18 0c0-5 3-9 9-17z' fill='%23c3f53c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<header>
+  <h1><span class="mark">poisonpath</span> Watch one bad message travel through your n8n workflow</h1>
+  <div class="tools">
+    <label for="example">Example</label>
+    <select id="example"></select>
+    <button id="open" class="main" type="button">Paste your workflow</button>
+  </div>
+</header>
+<main>
+  <section class="stage" aria-label="Workflow map">
+    <svg id="map" role="img" aria-labelledby="map-title"><title id="map-title">Workflow map</title><g id="edges"></g><g id="nodes"></g><circle id="drop" r="9" hidden></circle></svg>
+    <div class="zoom"><button type="button" id="in" aria-label="Zoom in">+</button><button type="button" id="out" aria-label="Zoom out">−</button><button type="button" id="fit">Fit</button></div>
+  </section>
+  <aside>
+    <h2 id="verdict"></h2>
+    <p id="explain"></p>
+    <ol id="routes"></ol>
+  </aside>
+  <section class="story" aria-live="polite">
+    <div><p id="step"></p><p id="line"></p></div>
+    <button id="replay" type="button">Replay</button>
+  </section>
+</main>
+<footer>
+  <p>Your workflow stays in this browser tab. The map is worked out from the file alone, so nothing is run and no AI is asked.</p>
+</footer>
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <form method="dialog">
+    <h2 id="dialog-title">Paste your workflow</h2>
+    <p>In n8n, press Ctrl+A and then Ctrl+C on the canvas, and paste here. You can also choose an exported file.</p>
+    <textarea id="input" spellcheck="false" aria-label="Workflow JSON"></textarea>
+    <p id="problem" role="alert"></p>
+    <div class="row"><input type="file" id="file" accept=".json,application/json" aria-label="Choose a workflow file"><button type="button" id="cancel">Cancel</button><button type="button" id="check" class="main">Check workflow</button></div>
+  </form>
+</dialog>
+<script src="src/analyzer.js"></script>
+<script src="src/examples.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
