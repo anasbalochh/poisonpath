@@ -24,6 +24,27 @@ CRITICAL New email -> Clean up text -> Support agent -> Look up order
 
 **In CI.** The command exits with 1 when it finds a high or critical route. Use `--fail-on critical` to change that, and `--json` for data.
 
+**In GitHub's Security tab.** `--sarif` writes the results in the format that GitHub code scanning reads, so each route shows up as an alert on the line of the node that acts. Code scanning is free for public repositories.
+
+```yaml
+name: poisonpath
+on: [push]
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npx --yes github:anasbalochh/poisonpath workflows --sarif --fail-on none > poisonpath.sarif
+      - uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: poisonpath.sarif
+```
+
+Change `workflows` to the folder that holds your exported files.
+
 ## How it decides
 
 poisonpath reads the exported file. It does not run the workflow or ask an AI. It reports a route when all three are true:

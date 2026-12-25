@@ -145,6 +145,32 @@ test('command line exit codes', () => {
   assert.equal(JSON.parse(piped.stdout)[0].findings[0].level, 'critical');
 });
 
+test('SARIF output points at the node that acts', () => {
+  const run = cli(['examples', '--sarif']);
+  assert.equal(run.status, 1);
+  const { version, runs: [{ tool, results }] } = JSON.parse(run.stdout);
+  assert.equal(version, '2.1.0');
+  const rules = new Map(tool.driver.rules.map((rule) => [rule.id, rule]));
+  assert.ok(results.length > 1);
+  for (const result of results) {
+    assert.ok(rules.has(result.ruleId));
+    const { artifactLocation, region } = result.locations[0].physicalLocation;
+    assert.match(artifactLocation.uri, /^examples\/[^\\]+\.json$/);
+    const line = fs.readFileSync(path.join(root, artifactLocation.uri), 'utf8').split('\n')[region.startLine - 1];
+    const sink = result.message.text.split('\n')[0].split(' -> ').at(-1);
+    assert.ok(line.includes(JSON.stringify(sink)), `${sink} is not on: ${line}`);
+  }
+  const severity = (level) => [...rules.values()].find((rule) => rule.id.endsWith(`/${level}`)).properties['security-severity'];
+  assert.ok(severity('critical') >= 9 && severity('high') >= 7 && severity('high') < 9 && severity('medium') < 7);
+});
+
+test('SARIF without a finding is still a valid, empty run', () => {
+  const run = cli(['examples/3-refund-with-approval.json', '--sarif']);
+  assert.equal(run.status, 0);
+  assert.deepEqual(JSON.parse(run.stdout).runs[0].results, []);
+  assert.equal(cli(['examples', '--sarif', '--json']).status, 2);
+});
+
 test('control characters in a node name do not reach the terminal', () => {
   const w = flow([['\u001b[2JIn', base('webhook')], agent, ['Run', base('ssh'), { command: X }]], ['\u001b[2JIn>AI', 'AI>Run']);
   assert.doesNotMatch(cli(['-'], JSON.stringify(w)).stdout, /\u001b/);
