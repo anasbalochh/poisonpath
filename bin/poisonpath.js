@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { analyze, LEVELS } = require('../src/analyzer.js');
+const sarif = require('./sarif.js');
 
 const HELP = `poisonpath: follow one poisoned message through an n8n workflow
 
@@ -10,6 +11,7 @@ const HELP = `poisonpath: follow one poisoned message through an n8n workflow
 
   --fail-on <level>   exit 1 at this level or above: ${LEVELS.join(', ')} or none (default high)
   --json              print the results as JSON
+  --sarif             print the results as SARIF, for GitHub code scanning
   --help              show this text
 
 Exit codes: 0 nothing at that level, 1 found something, 2 could not read the input`;
@@ -31,10 +33,11 @@ function main(argv) {
   const at = args.indexOf('--fail-on');
   if (at >= 0) failOn = args.splice(at, 2)[1];
   const json = args.includes('--json');
+  const asSarif = args.includes('--sarif');
   const targets = args.filter((arg) => arg === '-' || !arg.startsWith('-'));
-  const unknown = args.find((arg) => arg !== '-' && arg.startsWith('-') && !['--json', '--help', '-h'].includes(arg));
+  const unknown = args.find((arg) => arg !== '-' && arg.startsWith('-') && !['--json', '--sarif', '--help', '-h'].includes(arg));
   if (args.includes('--help') || args.includes('-h')) { console.log(HELP); return 0; }
-  if (unknown || !targets.length || ![...LEVELS, 'none'].includes(failOn)) {
+  if (unknown || !targets.length || (json && asSarif) || ![...LEVELS, 'none'].includes(failOn)) {
     console.error(unknown ? `Unknown option: ${unknown}\n\n${HELP}` : HELP);
     return 2;
   }
@@ -42,11 +45,15 @@ function main(argv) {
   const results = [];
   let unreadable = false;
   for (const file of targets.flatMap((target) => { try { return files(target); } catch (e) { console.error(`${target}: ${e.message}`); unreadable = true; return []; } })) {
-    try { results.push({ file, ...analyze(fs.readFileSync(file === '-' ? 0 : file, 'utf8')) }); }
+    try {
+      const text = fs.readFileSync(file === '-' ? 0 : file, 'utf8');
+      results.push({ file, text, ...analyze(text) });
+    }
     catch (error) { console.error(`${clean(file)}: ${error.message}`); unreadable = true; }
   }
 
-  if (json) console.log(JSON.stringify(results.map(({ file, name, count, findings }) => ({ file, name, count, findings })), null, 2));
+  if (asSarif) console.log(JSON.stringify(sarif(results), null, 2));
+  else if (json) console.log(JSON.stringify(results.map(({ file, name, count, findings }) => ({ file, name, count, findings })), null, 2));
   else for (const result of results) {
     console.log(`\n${clean(result.name)} (${clean(result.file)})`);
     if (!result.findings.length) console.log('  No route found from an outside message through an AI node to an action.');
