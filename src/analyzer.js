@@ -199,7 +199,7 @@
     const approvals = new Set();
     for (const start of nodes.values()) {
       if (!start.source) continue;
-      const seen = new Set([`${start.name}|${start.ai}`]);
+      const seen = new Set([`${start.name}|${start.ai}|false`]);
       const queue = [{ name: start.name, ai: start.ai, path: [start.name], guard: false }];
       while (queue.length) {
         const here = queue.shift();
@@ -211,10 +211,12 @@
           if (node.isTool && here.name !== start.name && to.ai) continue;
           if (to.approval) { if (here.ai) approvals.add(name); continue; }
           const ai = here.ai || to.ai;
-          const key = `${name}|${ai}`;
+          const guard = here.guard || to.guard;
+          // A short route through a guardrail must not hide a longer one around it.
+          const key = `${name}|${ai}|${guard}`;
           if (seen.has(key)) continue;
           seen.add(key);
-          queue.push({ name, ai, path: [...here.path, name], guard: here.guard || to.guard });
+          queue.push({ name, ai, path: [...here.path, name], guard });
         }
       }
     }

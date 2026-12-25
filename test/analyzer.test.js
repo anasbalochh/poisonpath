@@ -70,6 +70,12 @@ test('an approval on one branch does not hide another branch', () => {
   assert.deepEqual(routes(w), ['high In>AI>Pay']);
 });
 
+test('a longer way around the guardrail still counts as unguarded', () => {
+  const nodes = [hook, ['G', lang('guardrails')], ['If', base('if')], ['Set', base('set')], agent, ['Run', base('executeCommand'), { command: X }]];
+  const wires = ['In>G', 'G>AI', 'In>If', 'If>Set', 'Set>AI', 'AI>Run'];
+  assert.deepEqual(routes(flow(nodes, wires)), ['critical In>If>Set>AI>Run']);
+});
+
 test('login on the webhook and a guardrail each lower the level', () => {
   const run = ['Run', base('ssh'), { command: X }];
   assert.deepEqual(routes(flow([['In', base('webhook'), { authentication: 'headerAuth' }], agent, run], ['In>AI', 'AI>Run'])), ['high In>AI>Run']);
